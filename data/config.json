@@ -6,7 +6,7 @@
   "maxPlayers": 8,
   "minPlayersToStart": 2,
   "maxTurns": 0,
-  "uniqueCandidates": true,
+  "uniqueCandidates": false,
   "lobbyCodeLength": 5,
   "pointsToTake": 10,
   "firstInvestmentMax": 2,

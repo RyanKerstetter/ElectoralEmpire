@@ -26,11 +26,13 @@ Friends on your network can join at `http://<your-ip>:3000`.
    them and shows their **bonuses** and **penalties**. A bonus raises what a group pays you (state
    group bonus or national group returns) by that percent; a penalty lowers it. For example, Trump
    gets $62,500 a turn from Old South (+25%) instead of $50,000. You can still change candidate in
-   the lobby. By default each candidate can be picked by only one player per game. In the game, the
+   the lobby. By default several players can pick the same candidate (`uniqueCandidates` in
+   `data/config.json` makes each candidate one player only). In the game, the
    group panels show what each group would pay you, with your percent next to it, and the
    **Bonuses** button in the top bar shows your candidate's full list.
 3. The **host** starts the game once enough players have joined and everyone has picked.
-4. **Turns are simultaneous.** Scroll (or pinch) over the map to zoom and drag to pan; it can
+4. **Turns are simultaneous.** Scroll (or pinch) over the map to zoom and drag to pan (dragging
+   the empty space beside the map, around the panels, pans too); it can
    zoom out a little past the full map and be dragged a little past its edges. Hover a state to see every player's investment in it. Click a state
    to open its window in the middle of the screen (close it with ✕, Escape or a click outside).
    Your track is always on top. Click a segment of your track, or use **− / +** at the bottom, to
@@ -38,7 +40,9 @@ Friends on your network can join at `http://<your-ip>:3000`.
    changes are saved automatically, and **End turn** always saves anything that hasn't been sent
    yet before ending. Investments stay secret until the turn ends. The turn resolves when everyone
    has ended or the timer runs out. A heartbeat sounds at 10 seconds left and every second for the last 5
-   The player panel shows who is done and who is still thinking.
+   The player panel shows who is done and who is still thinking. Small sounds play when a window
+   opens or closes and when you add or remove a point; a low buzz means you can't add (or remove)
+   any more.
 5. **Each player has their own track** in every state, from 0 to 10 points. Players don't add to
    each other's tracks; it's a race.
    - Your **first** investment in a state can be at most **2 points**. Once you have a **stake** in a
@@ -55,9 +59,11 @@ Friends on your network can join at `http://<your-ip>:3000`.
 6. Everyone gets **$250,000** of general cash every turn, and unspent money carries over.
 7. When a turn ends, a **results window** steps through every state that was invested in: its
    outline and each player's track, with the points added that turn highlighted. Conflicts are
-   marked in red with the money each player lost. The first page is an overview of every player:
-   electoral votes and how they changed that turn (from states taken or led), money invested,
-   bonuses earned and money lost to conflicts. Click the
+   marked in red with the money each player lost. The first page is an overview with one card per
+   player, listed top to bottom: EV (electoral votes, with the change that turn next to it), money
+   invested, money lost to conflicts, total income for the coming turn, and that income itemized:
+   general cash first, then national groups, then state groups (the list scrolls if it's long). The
+   cards sit side by side in one row; with more players than fit, scroll the row sideways. Click the
    state (or **Next**) to see the next one. Close it any time; the **Results** button reopens it.
    The window is as tall as its tallest page, so the buttons don't move between pages.
 8. **Ballots.** Once every state is claimed (taken, or led by someone; a state that was
@@ -81,7 +87,8 @@ cash (general cash plus every group fund). Anyone still tied is ordered at rando
 last place in a ballot (the ballot window says which tiebreaker decided it) and the winner at the
 end of the game.
 
-**State groups:** the **State groups** button (top left) opens a side panel next to the map. It
+**State groups:** the **State groups** button (top left) opens a side panel over the left of the map
+(the map itself doesn't move). It
 lists every group, its bonus, and each player's share of its electoral votes, with a white line at
 50%. A state counts toward a group for whoever took it, or, while it's still open, for the player
 leading it once they hold at least **3 points** (the line on every track). Hold a majority (more than
@@ -121,9 +128,9 @@ blocker money every time. Set `refundCancelledInvestments` to `true` to refund t
 Refreshing the page keeps you in your game, because the session is stored per browser tab.
 To test with several players on one machine, open several tabs.
 
-## Configuration: `config.json`
+## Configuration: `data/config.json`
 
-`config.json` is read every time a game is created, so edits apply to the next game without a
+`data/config.json` is read every time a game is created, so edits apply to the next game without a
 restart. The `port` setting is the exception and needs a restart.
 
 | key                   | default | meaning |
@@ -135,7 +142,7 @@ restart. The `port` setting is the exception and needs a restart.
 | `maxPlayers`          | 8       | lobby size (1–8) |
 | `minPlayersToStart`   | 2       | players needed before the host can start |
 | `maxTurns`            | 0       | 0 = no limit (ballots decide the game); otherwise the game also ends after this many turns |
-| `uniqueCandidates`    | true    | if true, two players can't pick the same candidate |
+| `uniqueCandidates`    | false   | if true, two players can't pick the same candidate; if false, several players can pick the same one |
 | `lobbyCodeLength`     | 5       | number of characters in lobby codes |
 | `pointsToTake`        | 10      | points a player needs in a state to take it |
 | `firstInvestmentMax`  | 2       | most points allowed in your first investment in a state |
@@ -179,17 +186,43 @@ because the atlas only has a rough sketch of it.
 ## Project layout
 
 ```
-config.json            tweakable game settings
-data/                  states.json, groups.json, national.json, candidates.json
+data/                  config.json (game settings), states.json, groups.json, national.json, candidates.json
 public/                index.html, styles.css, bundle.js (built)
 src/shared/types.ts    types, socket events and shared rules (group control, paying from funds)
 src/server/            index.ts (HTTP + sockets), Game.ts (rules), data.ts (loading), map.ts (map file)
 src/client/main.ts     browser UI (lobby, map, turns), bundled with esbuild
+src/client/icons.ts    group icons (one cut-out shape per state / national group)
 ```
 
-## Theme
+## Group icons
 
-The page follows the browser / OS light or dark setting until you pick one with the **Light mode**
-/ **Dark mode** button (on the home screen, in the lobby and in the game's top bar). Your pick is
-remembered in this browser. The light theme is off-white, and player,
-group and party colors are toned down (grayer and slightly lighter) so they don't stand out too much.
+Each state and national group has an icon: a rounded square in the group's color with a simple shape
+cut out of it (a seesaw for Swing States, a factory for Manufacturing Base, a cross for Evangelicals,
+a saxophone for African American, maracas for Latino, and so on). Hovering an icon shows the group's
+name right away. In the dark themes the group colors are washed out (grayer, a little darker) so they
+don't glare; the light theme tones them down its own way. They appear in the group side panels, as
+the group buttons in a state's window, as a national group's picture, in your funds, in the itemized income on the results
+overview, and next to each bonus or penalty in the candidate details. The shapes are in
+`src/client/icons.ts` as small SVG drawings on a 24×24 grid; a group with no drawing there gets the
+first letter of its name cut out instead.
+
+## Options menu
+
+Press **Escape** with nothing open (or click **Options** on the home screen or in the lobby) to open
+the options menu. Escape first closes whatever is open (a window, a selected player, a side panel);
+once nothing is, it opens the menu, and pressing it again closes the menu.
+
+- **Theme:** **Light** (off-white), **Dark blue**, **Dark gray** (the dark theme in neutral grays),
+  or **System theme**, which follows the browser / OS setting (light or dark blue) and is the
+  default. In the light theme, player, group and party colors are toned down so they don't stand
+  out too much. Every theme has a faint paper-grain texture on the background.
+- **Sound:** a volume slider for all sounds (turn timer heartbeats and interface sounds), from Off
+  to 100%. A short sample plays at the new volume when you let go.
+
+Both are remembered in this browser.
+
+## Game screen layout
+
+The top row has three separate sections: **State groups** and **National groups** on the left; the
+turn and time left in the middle; **Bonuses** and **Results** on the right. **End turn** is the
+large button at the bottom right, under the player and funds panels.

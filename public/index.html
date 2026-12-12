@@ -7,11 +7,12 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗳️</text></svg>" />
   <link rel="stylesheet" href="/styles.css" />
   <script>
-    // Pick the theme before the first paint: the player's choice, else the browser / OS setting.
+    // Pick the theme before the first paint: the player's choice, else the browser / OS setting (light or dark blue).
     (function () {
       var saved = localStorage.getItem('electoralEmpire.theme');
-      var light = saved ? saved === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
-      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      var theme = saved === 'light' || saved === 'dark' || saved === 'gray' ? saved
+        : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = theme;
     })();
   </script>
 </head>
@@ -21,7 +22,7 @@
     <div class="home-card">
       <div class="home-top">
         <h1 class="logo">Electoral <span>Empire</span></h1>
-        <button class="btn btn-small theme-toggle" type="button"></button>
+        <button class="btn btn-small btn-options" type="button">Options</button>
       </div>
 
       <label class="field">
@@ -52,7 +53,7 @@
   <section id="screen-lobby" class="screen hidden">
     <header class="lobby-header">
       <span id="lobby-code" class="lobby-code"></span>
-      <button class="btn theme-toggle" type="button"></button>
+      <button class="btn btn-options" type="button">Options</button>
       <button id="btn-leave-lobby" class="btn btn-ghost">Leave</button>
     </header>
 
@@ -94,10 +95,8 @@
         </div>
       </div>
       <div class="bar-actions">
-      <button class="btn theme-toggle" type="button"></button>
-      <button id="btn-bonuses" class="btn">Bonuses</button>
-      <button id="btn-results" class="btn">Results</button>
-      <button id="btn-end-turn" class="btn btn-primary btn-lg">End turn</button>
+        <button id="btn-bonuses" class="btn">Bonuses</button>
+        <button id="btn-results" class="btn">Results</button>
       </div>
     </header>
 
@@ -149,6 +148,10 @@
           <h2>This turn's investments <span id="pending-total" class="muted"></span></h2>
           <ul id="pending-list" class="pending-list"></ul>
         </section>
+
+        <div class="end-area">
+          <button id="btn-end-turn" class="btn btn-primary btn-end">End turn</button>
+        </div>
       </aside>
     </div>
   </section>
@@ -174,6 +177,25 @@
     <div class="modal-card bonuses-card" role="dialog" aria-modal="true">
       <button class="icon-close modal-x" data-close="bonuses" aria-label="Close">✕</button>
       <div id="bonuses-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================== OPTIONS MODAL (Escape) ============================== -->
+  <div id="modal-options" class="modal modal-soft modal-options hidden">
+    <div class="modal-card options-card" role="dialog" aria-modal="true" aria-labelledby="options-title">
+      <button class="icon-close modal-x" data-close="options" aria-label="Close">✕</button>
+      <h2 id="options-title">Options</h2>
+      <label class="option-row">
+        <span>Theme</span>
+        <select class="btn theme-select" aria-label="Theme"><option value="system">System theme</option><option value="light">Light</option><option value="dark">Dark blue</option><option value="gray">Dark gray</option></select>
+      </label>
+      <label class="option-row">
+        <span>Sound</span>
+        <span class="volume">
+          <input id="opt-sound" class="slider" type="range" min="0" max="100" step="5" aria-label="Sound volume" />
+          <span id="opt-sound-value" class="volume-value"></span>
+        </span>
+      </label>
     </div>
   </div>
 

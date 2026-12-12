@@ -7,7 +7,7 @@ export const ROOT_DIR = path.resolve(__dirname, '..', '..');
 export const DATA_DIR = path.join(ROOT_DIR, 'data');
 export const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 // Set GAME_CONFIG=/path/to/other.json to use a different config file.
-const CONFIG_PATH = process.env.GAME_CONFIG ? path.resolve(process.env.GAME_CONFIG) : path.join(ROOT_DIR, 'config.json');
+const CONFIG_PATH = process.env.GAME_CONFIG ? path.resolve(process.env.GAME_CONFIG) : path.join(DATA_DIR, 'config.json');
 
 const DEFAULT_CONFIG: GameConfig = {
   port: 3000,
@@ -17,7 +17,7 @@ const DEFAULT_CONFIG: GameConfig = {
   maxPlayers: 8,
   minPlayersToStart: 2,
   maxTurns: 0,
-  uniqueCandidates: true,
+  uniqueCandidates: false,
   lobbyCodeLength: 5,
   pointsToTake: 10,
   firstInvestmentMax: 2,
@@ -40,7 +40,7 @@ function readJson<T>(file: string): T {
 }
 
 /**
- * Reads config.json fresh every call so edits apply to the next game created
+ * Reads data/config.json fresh every call so edits apply to the next game created
  * without restarting the server (except `port`, which is read once at startup).
  */
 export function loadConfig(): GameConfig {

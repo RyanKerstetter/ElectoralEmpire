@@ -116,7 +116,7 @@ io.on('connection', (socket: GameSocket) => {
   socket.on('createGame', ({ name, candidateId }, ack) =>
     handle(ack, () => {
       detach(socket);
-      const config = loadConfig(); // fresh read so config.json edits apply to new games
+      const config = loadConfig(); // fresh read so data/config.json edits apply to new games
       const code = makeCode(config.lobbyCodeLength);
       const game = new Game(code, config, hooks);
       const player = game.addPlayer(name, socket.id, String(candidateId ?? '')); // throws on a bad name/candidate before the game is registered
