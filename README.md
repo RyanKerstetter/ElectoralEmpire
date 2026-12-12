@@ -83,8 +83,8 @@ highlight its states on the map. Clicking a group tag in a state's window does t
 
 **National groups:** the **National groups** button opens the same kind of side panel. National
 groups (Youth Vote, Gun Lobby, …) work like states: click one to open the same investment window,
-with your own track from 0 to 10 and the same first-investment limit. A point costs half of what
-the group pays per turn (Youth Vote: $25,000 a point, $50,000 a turn). The player leading a
+with your own track from 0 to 10 and the same first-investment limit. A point costs twice what
+the group pays per turn (Youth Vote: $50,000 a point, $25,000 a turn). The player leading a
 national group with at least **4 points** (the line on its track) earns its returns every turn,
 paid into general cash. A tie for the lead earns nobody anything. Reaching **10** locks the group
 for good: nobody else can invest in it, and the returns are yours for the rest of the game. Two
