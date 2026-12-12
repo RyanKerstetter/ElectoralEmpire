@@ -29,6 +29,7 @@ const DEFAULT_CONFIG: GameConfig = {
   timerWarningSeconds: 10,
   timerTickSeconds: 5,
   lobbyDisconnectGraceSeconds: 15,
+  gameDisconnectGraceSeconds: 30,
   idleGameMinutes: 10,
   ballotMinLockedVotes: 100,
   ballotWinVotes: 270,
@@ -65,6 +66,7 @@ export function loadConfig(): GameConfig {
   cfg.timerWarningSeconds = clampInt(cfg.timerWarningSeconds, 0, cfg.turnDurationSeconds);
   cfg.timerTickSeconds = clampInt(cfg.timerTickSeconds, 0, cfg.turnDurationSeconds);
   cfg.lobbyDisconnectGraceSeconds = clampInt(cfg.lobbyDisconnectGraceSeconds, 0, 3600);
+  cfg.gameDisconnectGraceSeconds = clampInt(cfg.gameDisconnectGraceSeconds, 0, 3600);
   cfg.idleGameMinutes = clampInt(cfg.idleGameMinutes, 1, 24 * 60);
   cfg.ballotMinLockedVotes = clampInt(cfg.ballotMinLockedVotes, 0, 1000);
   cfg.ballotWinVotes = clampInt(cfg.ballotWinVotes, 1, 1000);

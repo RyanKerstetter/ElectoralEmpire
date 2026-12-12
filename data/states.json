@@ -262,7 +262,7 @@
       "fips": "36",
       "electoralVotes": 28,
       "cost": 150000,
-      "groups": ["african_american", "export_driven", "african_american","high_tech","town_and_gown"]
+      "groups": ["african_american", "export_driven", "african_american","high_tech","town_and_gown","latino"]
     },
     {
       "id": "NC",

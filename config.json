@@ -18,6 +18,7 @@
   "timerWarningSeconds": 10,
   "timerTickSeconds": 5,
   "lobbyDisconnectGraceSeconds": 15,
+  "gameDisconnectGraceSeconds": 30,
   "idleGameMinutes": 10,
   "ballotMinLockedVotes": 100,
   "ballotWinVotes": 270

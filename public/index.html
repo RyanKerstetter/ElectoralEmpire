@@ -6,14 +6,23 @@
   <title>Electoral Empire</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗳️</text></svg>" />
   <link rel="stylesheet" href="/styles.css" />
+  <script>
+    // Pick the theme before the first paint: the player's choice, else the browser / OS setting.
+    (function () {
+      var saved = localStorage.getItem('electoralEmpire.theme');
+      var light = saved ? saved === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    })();
+  </script>
 </head>
 <body>
   <!-- ============================== HOME ============================== -->
   <section id="screen-home" class="screen">
     <div class="home-card">
-      <h1 class="logo">Electoral <span>Empire</span></h1>
-      <p class="tagline">Invest in states, win electoral votes, take the country. 2&ndash;8 players.</p>
-      <div id="home-invite" class="invite-banner hidden">You've been invited to game <b id="home-invite-code"></b>. Enter your name and join.</div>
+      <div class="home-top">
+        <h1 class="logo">Electoral <span>Empire</span></h1>
+        <button class="btn btn-small theme-toggle" type="button"></button>
+      </div>
 
       <label class="field">
         <span>Your name</span>
@@ -25,9 +34,10 @@
         <div id="home-picker" class="picker"></div>
       </div>
 
-      <button id="btn-create" class="btn btn-primary btn-block">Create game</button>
-
-      <div class="divider"><span>or join with a code</span></div>
+      <div id="home-create">
+        <button id="btn-create" class="btn btn-primary btn-block">Create game</button>
+        <div class="divider"><span>or join with a code</span></div>
+      </div>
 
       <div class="join-row">
         <input id="home-code" class="code-input" maxlength="10" autocomplete="off" placeholder="CODE" />
@@ -41,17 +51,8 @@
   <!-- ============================== LOBBY ============================== -->
   <section id="screen-lobby" class="screen hidden">
     <header class="lobby-header">
-      <div>
-        <div class="muted small">Lobby code &mdash; share the link with friends</div>
-        <div class="lobby-code-row">
-          <span id="lobby-code" class="lobby-code"></span>
-          <button id="btn-copy-code" class="btn btn-small">Copy code</button>
-        </div>
-        <div class="invite-row">
-          <input id="invite-link" class="invite-link" readonly />
-          <button id="btn-copy-link" class="btn btn-primary btn-small">Copy invite link</button>
-        </div>
-      </div>
+      <span id="lobby-code" class="lobby-code"></span>
+      <button class="btn theme-toggle" type="button"></button>
       <button id="btn-leave-lobby" class="btn btn-ghost">Leave</button>
     </header>
 
@@ -60,16 +61,9 @@
         <h2>Players <span id="lobby-count" class="muted"></span></h2>
         <ul id="lobby-player-list" class="player-list"></ul>
 
-        <label class="field">
-          <span>Your display name</span>
-          <div class="join-row">
-            <input id="lobby-name" maxlength="20" autocomplete="off" />
-            <button id="btn-rename" class="btn">Save</button>
-          </div>
-        </label>
         <p id="lobby-error" class="error" role="alert"></p>
 
-        <div class="start-area">
+        <div id="start-area" class="start-area">
           <button id="btn-start" class="btn btn-primary btn-block">Start game</button>
           <p id="start-hint" class="muted small"></p>
         </div>
@@ -89,26 +83,22 @@
         <button id="btn-groups" class="btn groups-toggle" aria-expanded="false" aria-controls="groups-panel">State groups</button>
         <button id="btn-national" class="btn groups-toggle" aria-expanded="false" aria-controls="groups-panel">National groups</button>
       </div>
-      <div class="bar-item">
-        <div class="bar-label">Turn</div>
-        <div id="bar-turn" class="bar-value"></div>
+      <div class="bar-center">
+        <div class="bar-item">
+          <div class="bar-label">Turn</div>
+          <div id="bar-turn" class="bar-value"></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label">Time left</div>
+          <div id="bar-timer" class="bar-value timer"></div>
+        </div>
       </div>
-      <div class="bar-item">
-        <div class="bar-label">Time left</div>
-        <div id="bar-timer" class="bar-value timer"></div>
-      </div>
-      <div class="bar-item">
-        <div class="bar-label">General cash</div>
-        <div id="bar-money" class="bar-value money"></div>
-      </div>
-      <div class="bar-item">
-        <div class="bar-label">Your electoral votes</div>
-        <div id="bar-ev" class="bar-value"></div>
-      </div>
-      <div class="bar-spacer"></div>
-      <button id="btn-sound" class="btn btn-icon" title="Turn sound off" aria-label="Sound on">🔊</button>
+      <div class="bar-actions">
+      <button class="btn theme-toggle" type="button"></button>
+      <button id="btn-bonuses" class="btn">Bonuses</button>
       <button id="btn-results" class="btn">Results</button>
       <button id="btn-end-turn" class="btn btn-primary btn-lg">End turn</button>
+      </div>
     </header>
 
     <div id="ev-bar" class="ev-bar" title="Share of all electoral votes"></div>
@@ -130,13 +120,16 @@
               <rect id="hatch-stripe" width="3.5" height="7" fill="#888"></rect>
             </pattern>
           </defs>
-          <g id="map-states"></g>
-          <g id="map-insets"></g>
-          <g id="map-group-outline"></g>
-          <g id="map-labels"></g>
-          <g id="map-hit"></g>
-          <path id="hover-outline" class="hover-outline" d=""></path>
-          <path id="select-outline" class="select-outline" d=""></path>
+          <g id="map-view">
+            <g id="map-states"></g>
+            <g id="map-insets"></g>
+            <g id="map-group-outline"></g>
+            <g id="map-labels"></g>
+            <g id="map-hit"></g>
+            <path id="hover-outline" class="hover-outline" d=""></path>
+            <path id="select-outline" class="select-outline" d=""></path>
+            <g id="map-badges"></g>
+          </g>
         </svg>
         <div id="tooltip" class="tooltip hidden"></div>
       </main>
@@ -152,7 +145,7 @@
           <div id="funds" class="funds"></div>
         </section>
 
-        <section class="panel">
+        <section id="pending-panel" class="panel hidden">
           <h2>This turn's investments <span id="pending-total" class="muted"></span></h2>
           <ul id="pending-list" class="pending-list"></ul>
         </section>
@@ -173,6 +166,14 @@
     <div class="modal-card results-card" role="dialog" aria-modal="true">
       <button class="icon-close modal-x" data-close="results" aria-label="Close">✕</button>
       <div id="results-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================== BONUSES MODAL ============================== -->
+  <div id="modal-bonuses" class="modal modal-soft hidden">
+    <div class="modal-card bonuses-card" role="dialog" aria-modal="true">
+      <button class="icon-close modal-x" data-close="bonuses" aria-label="Close">✕</button>
+      <div id="bonuses-body"></div>
     </div>
   </div>
 

@@ -36,7 +36,8 @@ export interface Player {
   funds: Map<string, number>;   // groupId -> bonus money, spendable only in that group's states
   pending: Map<string, number>; // stateId / national groupId -> points being added this turn
   done: boolean;
-  eliminated: boolean;          // knocked out by a ballot: spectating
+  eliminated: boolean;          // knocked out by a ballot, or left: spectating
+  left: boolean;                // left the game (or stayed disconnected too long)
   removeTimer: NodeJS.Timeout | null;
 }
 
@@ -93,19 +94,13 @@ export class Game {
       pending: new Map(),
       done: false,
       eliminated: false,
+      left: false,
       removeTimer: null,
     };
     this.players.push(player);
     if (!this.hostId) this.hostId = player.id;
     this.touch();
     return player;
-  }
-
-  rename(playerId: string, rawName: string): void {
-    const player = this.mustGet(playerId);
-    if (this.phase !== 'lobby') throw new GameError('Names can only be changed in the lobby.');
-    player.name = this.validateName(rawName, playerId);
-    this.touch();
   }
 
   selectCandidate(playerId: string, candidateId: string): void {
@@ -144,11 +139,13 @@ export class Game {
     const name = String(raw ?? '').replace(/\s+/g, ' ').trim();
     if (!name) throw new GameError('Please enter a name.');
     if (name.length > MAX_NAME_LENGTH) throw new GameError(`Names can be at most ${MAX_NAME_LENGTH} characters.`);
-    const lower = name.toLowerCase();
-    if (this.players.some((p) => p.id !== selfId && p.name.toLowerCase() === lower)) {
-      throw new GameError(`The name "${name}" is already taken in this lobby.`);
+    // A name someone else has gets the next free number: asd, asd1, asd2…
+    const taken = new Set(this.players.filter((p) => p.id !== selfId).map((p) => p.name.toLowerCase()));
+    for (let n = 0; ; n++) {
+      const suffix = n ? String(n) : '';
+      const candidate = name.slice(0, MAX_NAME_LENGTH - suffix.length) + suffix;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
     }
-    return name;
   }
 
   // ---------------------------------------------------------------- connections
@@ -173,15 +170,42 @@ export class Game {
       player.removeTimer = setTimeout(() => this.remove(playerId), this.config.lobbyDisconnectGraceSeconds * 1000);
       this.hooks.changed(this);
     } else {
+      // In a game, staying away past the grace period counts as leaving.
+      if (this.phase === 'playing' && !player.eliminated) {
+        player.removeTimer = setTimeout(() => this.forfeit(playerId), this.config.gameDisconnectGraceSeconds * 1000);
+      }
       this.hooks.changed(this);
       this.maybeResolveEarly();
     }
   }
 
-  /** Explicit "leave". Lobby: seat freed now. In game: player stays (keeps their states) but is offline. */
+  /** Explicit "leave". Lobby: seat freed now. In game: they're out, as if they lost a ballot. */
   leave(playerId: string): void {
     if (this.phase === 'lobby') this.remove(playerId);
-    else this.disconnect(playerId);
+    else {
+      this.disconnect(playerId);
+      this.forfeit(playerId);
+    }
+  }
+
+  /** A player who left a running game: everything of theirs is cleared, like losing a ballot. */
+  private forfeit(playerId: string): void {
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player) return;
+    if (player.removeTimer) clearTimeout(player.removeTimer);
+    player.removeTimer = null;
+    if (this.phase !== 'playing' || player.eliminated) return;
+    this.eliminate(playerId);
+    player.left = true;
+    const active = this.activePlayers();
+    if (active.length <= 1) {
+      this.clearTimer();
+      this.finish(active.map((p) => p.id));
+      this.hooks.changed(this);
+      return;
+    }
+    this.hooks.changed(this);
+    this.maybeResolveEarly();
   }
 
   private remove(playerId: string): void {
@@ -558,6 +582,7 @@ export class Game {
         stateCount: stateCounts.get(p.id) ?? 0,
         doneThisTurn: p.done,
         eliminated: p.eliminated,
+        left: p.left,
       })),
       owners: Object.fromEntries(this.owners),
       investments: Object.fromEntries([...this.investments].map(([id, m]) => [id, Object.fromEntries(m)])),

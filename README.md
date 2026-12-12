@@ -16,26 +16,29 @@ Friends on your network can join at `http://<your-ip>:3000`.
 
 ## How to play
 
-1. **Lobby:** enter a name, then **Create game**. Send friends the invite link shown in the lobby
-   (`http://<host>:3000/join/CODE`): it opens the game with the code filled in. The address bar
-   also shows this link while you're in a game. You can still type a code and press **Join**.
-   Names must be unique within a lobby, and you can change yours with **Save**.
+1. **Lobby:** enter a name, then **Create game**. To invite friends, send them the link in your
+   address bar (`http://<host>:3000/join/CODE`): it opens the game with the code filled in. The
+   lobby code is also shown at the top of the lobby. Once a code is filled in (by a link or typed),
+   the only option is **Join**. If your name is already in the lobby, a number is added to it
+   (asd, asd1, asd2…). Names can't be changed once you're in.
 2. **Pick a candidate** on the home screen, before creating or joining a game. Switch between the
    **Republican**, **Democratic** and **Independent** tabs and scroll through the list; clicking a candidate picks
    them and shows their **bonuses** and **penalties**. A bonus raises what a group pays you (state
    group bonus or national group returns) by that percent; a penalty lowers it. For example, Trump
    gets $62,500 a turn from Old South (+25%) instead of $50,000. You can still change candidate in
    the lobby. By default each candidate can be picked by only one player per game. In the game, the
-   group panels show what each group would pay you, with your percent next to it.
+   group panels show what each group would pay you, with your percent next to it, and the
+   **Bonuses** button in the top bar shows your candidate's full list.
 3. The **host** starts the game once enough players have joined and everyone has picked.
-4. **Turns are simultaneous.** Hover a state to see every player's investment in it. Click a state
+4. **Turns are simultaneous.** Scroll (or pinch) over the map to zoom and drag to pan; it can
+   zoom out a little past the full map and be dragged a little past its edges. Hover a state to see every player's investment in it. Click a state
    to open its window in the middle of the screen (close it with ✕, Escape or a click outside).
    Your track is always on top. Click a segment of your track, or use **− / +** at the bottom, to
    choose how many points to add this turn. Each point costs the state's price per point. Your
    changes are saved automatically, and **End turn** always saves anything that hasn't been sent
    yet before ending. Investments stay secret until the turn ends. The turn resolves when everyone
    has ended or the timer runs out. A heartbeat sounds at 10 seconds left and every second for the last 5
-   (🔊 in the top bar turns them off). The player panel shows who is done and who is still thinking.
+   The player panel shows who is done and who is still thinking.
 5. **Each player has their own track** in every state, from 0 to 10 points. Players don't add to
    each other's tracks; it's a race.
    - Your **first** investment in a state can be at most **2 points**. Once you have a **stake** in a
@@ -56,6 +59,7 @@ Friends on your network can join at `http://<your-ip>:3000`.
    electoral votes and how they changed that turn (from states taken or led), money invested,
    bonuses earned and money lost to conflicts. Click the
    state (or **Next**) to see the next one. Close it any time; the **Results** button reopens it.
+   The window is as tall as its tallest page, so the buttons don't move between pages.
 8. **Ballots.** Once every state is claimed (taken, or led by someone; a state that was
    invested in but is tied or conflicted out also counts) and at least **100** electoral votes
    are in taken states, a ballot is announced in a window that opens in front of
@@ -65,7 +69,10 @@ Friends on your network can join at `http://<your-ip>:3000`.
    point, stake and taken state they had, in states and national groups, so others can claim them.
    They keep watching as a spectator. Ballots repeat while the conditions hold, but never two turns
    in a row.
-9. The game also ends when one player is left, or at the turn limit (most electoral votes wins).
+9. **Leaving.** A player who leaves a running game (or stays disconnected for 30 seconds) is out,
+   exactly like losing a ballot: every point, stake and taken state of theirs is cleared. They show
+   as **Left** in the player panel.
+10. The game also ends when one player is left, or at the turn limit (most electoral votes wins).
    A map with every state taken does not end the game by itself; it goes to a ballot.
 
 **Tiebreakers:** players are ranked by electoral votes, then by locked electoral votes (states taken
@@ -94,7 +101,11 @@ that player's color.
 
 **Players:** click a player in the Players panel to light up the states they've taken (in their
 color) and the states they've invested in (tinted darker the more points they hold). Everything
-else is dimmed. Click them again, or press Escape, to go back.
+else is dimmed. Each of those states shows a small box per player in it, holding that player's
+points (0 for a player who invested there before but has no points now): the selected player
+first (white edge), then the others, most points first. Each player's card shows their electoral
+votes in large type on its left.
+Click them again or press Escape to go back.
 
 **Group funds:** each turn the owner of a group gets its `bonus` (from `groups.json`) in a fund
 that can only be spent in that group's states. General cash can be spent anywhere. When you
@@ -136,6 +147,7 @@ restart. The `port` setting is the exception and needs a restart.
 | `timerWarningSeconds` | 10      | a warning heartbeat plays when this many seconds are left |
 | `timerTickSeconds`    | 5       | a heartbeat every second for the last this many seconds (0 turns them off) |
 | `lobbyDisconnectGraceSeconds` | 15 | how long a player who drops out of a lobby keeps their seat |
+| `gameDisconnectGraceSeconds` | 30 | how long a player who drops out of a running game has to come back before they're out |
 | `idleGameMinutes`     | 10      | games with nobody connected are closed after this long |
 | `ballotMinLockedVotes` | 100    | electoral votes in taken states needed (with every state claimed) to call a ballot |
 | `ballotWinVotes`      | 270     | electoral votes that win a ballot outright |
@@ -174,3 +186,10 @@ src/shared/types.ts    types, socket events and shared rules (group control, pay
 src/server/            index.ts (HTTP + sockets), Game.ts (rules), data.ts (loading), map.ts (map file)
 src/client/main.ts     browser UI (lobby, map, turns), bundled with esbuild
 ```
+
+## Theme
+
+The page follows the browser / OS light or dark setting until you pick one with the **Light mode**
+/ **Dark mode** button (on the home screen, in the lobby and in the game's top bar). Your pick is
+remembered in this browser. The light theme is off-white, and player,
+group and party colors are toned down (grayer and slightly lighter) so they don't stand out too much.

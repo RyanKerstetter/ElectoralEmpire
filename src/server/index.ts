@@ -159,13 +159,6 @@ io.on('connection', (socket: GameSocket) => {
     }),
   );
 
-  socket.on('rename', ({ name }, ack) =>
-    handle(ack, () => {
-      const { game, playerId } = currentGame(socket);
-      game.rename(playerId, name);
-    }),
-  );
-
   socket.on('selectCandidate', ({ candidateId }, ack) =>
     handle(ack, () => {
       const { game, playerId } = currentGame(socket);

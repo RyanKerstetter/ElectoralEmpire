@@ -67,6 +67,7 @@ export interface GameConfig {
   timerWarningSeconds: number;     // a warning heartbeat plays when this many seconds are left
   timerTickSeconds: number;        // a heartbeat every second for the last this-many seconds
   lobbyDisconnectGraceSeconds: number; // a player who drops out of a lobby keeps their seat this long
+  gameDisconnectGraceSeconds: number;  // a player who drops out of a running game has this long to come back before they're out
   idleGameMinutes: number;         // games with nobody connected are closed after this long
   ballotMinLockedVotes: number;    // electoral votes in taken states needed (with every state claimed) to call a ballot
   ballotWinVotes: number;          // claimed electoral votes that win a ballot outright
@@ -86,7 +87,8 @@ export interface PublicPlayer {
   electoralVotes: number;             // from states taken or led (even with 1 point)
   stateCount: number;                 // states taken or led
   doneThisTurn: boolean;
-  eliminated: boolean;                // knocked out by a ballot: spectating
+  eliminated: boolean;                // knocked out by a ballot, or left the game
+  left: boolean;                      // left the game (also eliminated)
 }
 
 /** One player's track in one state or national group, as changed by a turn. */
@@ -209,7 +211,6 @@ export interface ClientToServerEvents {
   createGame: (data: { name: string; candidateId: string }, ack: Ack<{ code: string; playerId: string }>) => void;
   joinGame: (data: { code: string; name: string; candidateId: string }, ack: Ack<{ code: string; playerId: string }>) => void;
   resume: (data: { code: string; playerId: string }, ack: Ack) => void;
-  rename: (data: { name: string }, ack: Ack) => void;
   selectCandidate: (data: { candidateId: string }, ack: Ack) => void;
   startGame: (ack: Ack) => void;
   /** Set how many points you are adding to a state or national group this turn (0 removes it). */

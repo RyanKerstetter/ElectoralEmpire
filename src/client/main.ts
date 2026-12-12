@@ -47,6 +47,7 @@ let selectedStateId: string | null = null; // the invest window is open for this
 let selectedGroupId: string | null = null; // state group highlighted on the map
 let selectedPlayerId: string | null = null; // player whose investments are highlighted on the map
 let sidePanel: 'states' | 'national' | null = null; // which groups side panel is open
+let bonusesOpen = false;
 let resultsOpen = false;                   // the turn results window
 let resultsIndex = 0;                      // results page: 0 = overview, then one per changed state
 let ballotOpen = false;                    // the ballot window (in front of the results)
@@ -57,14 +58,59 @@ const SESSION_KEY = 'electoralEmpire.session'; // per-tab, survives reloads
 const CANDIDATE_KEY = 'electoralEmpire.candidate';
 let homeCandidateId = localStorage.getItem(CANDIDATE_KEY) ?? ''; // picked on the home screen before joining
 let pickerParty: Party | null = null;      // which party's candidates the picker lists
-const MUTED_KEY = 'electoralEmpire.muted';
 interface Session { code: string; playerId: string; }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const UNOWNED_FILL = '#c9cfdb';
+let UNOWNED_FILL = '#c9cfdb';
 const PARTY_COLORS: Record<string, string> = {
   Democratic: '#2f6fde', Republican: '#d93a3a', Independent: '#e8892c',
 };
+
+// ===================================================================== theme
+
+/** Light or dark: the player's choice (theme button), else the browser / OS setting. */
+const THEME_KEY = 'electoralEmpire.theme';
+const lightQuery = window.matchMedia('(prefers-color-scheme: light)');
+let lightTheme = document.documentElement.dataset.theme === 'light'; // set by the script in index.html
+const rawColors = new WeakMap<object, string>(); // the original color of each player / group object
+
+/** In the light theme, colors are toned down (grayer, a touch lighter) so they don't jump off the page. */
+function tone(color: string): string {
+  return lightTheme ? mix(mix(color, '#8c877d', 0.25), '#f4f2ed', 0.1) : color;
+}
+
+function toneAll(items: { color: string }[]): void {
+  for (const item of items) {
+    const raw = rawColors.get(item) ?? item.color;
+    rawColors.set(item, raw);
+    item.color = tone(raw);
+  }
+}
+
+function applyTheme(): void {
+  document.documentElement.dataset.theme = lightTheme ? 'light' : 'dark';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) b.textContent = lightTheme ? 'Dark mode' : 'Light mode';
+  UNOWNED_FILL = lightTheme ? '#dcd8cf' : '#c9cfdb';
+  toneAll(GROUPS);
+  toneAll(NATIONAL);
+  if (view) toneAll(view.players);
+}
+
+function setTheme(light: boolean): void {
+  lightTheme = light;
+  applyTheme();
+  render();
+}
+
+// Follow the OS setting live, unless the player picked a theme.
+lightQuery.addEventListener('change', () => { if (!localStorage.getItem(THEME_KEY)) setTheme(lightQuery.matches); });
+for (const b of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) {
+  b.textContent = lightTheme ? 'Dark mode' : 'Light mode';
+  b.addEventListener('click', () => {
+    localStorage.setItem(THEME_KEY, lightTheme ? 'dark' : 'light');
+    setTheme(!lightTheme);
+  });
+}
 
 // ===================================================================== helpers
 
@@ -208,23 +254,10 @@ function leaderTint(points: Record<string, number>): string {
   return UNOWNED_FILL;
 }
 
-function inviteLink(code: string): string {
-  return `${location.origin}/join/${code}`;
-}
-
 /** Keep the address bar on /join/CODE while in a game so it can be copied from there too. */
 function syncUrl(): void {
   const want = view ? `/join/${view.code}` : '/';
   if (location.pathname !== want || location.search) history.replaceState(null, '', want);
-}
-
-async function copyText(text: string, label: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast(`${label} copied`, 'good', 1500);
-  } catch {
-    toast(text);
-  }
 }
 
 function saveSession(s: Session | null): void {
@@ -248,7 +281,6 @@ function call<E extends keyof ClientToServerEvents>(
 
 // ===================================================================== sound
 
-let muted = localStorage.getItem(MUTED_KEY) === '1';
 let audioCtx: AudioContext | null = null;
 let lastWarning = '';
 
@@ -265,7 +297,7 @@ function audio(): AudioContext | null {
 
 /** One low thump: a sine wave falling in pitch, like a muffled drum. */
 function thump(volume: number, delay = 0, from = 120, to = 50): void {
-  const ctx = muted ? null : audio();
+  const ctx = audio();
   if (!ctx || ctx.state !== 'running') return;
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
@@ -296,13 +328,6 @@ function timerWarning(secondsLeft: number): void {
   const ticks = view.timerTickSeconds;
   if (secondsLeft >= 1 && secondsLeft <= ticks) heartbeat(0.5 + 0.4 * (1 - (secondsLeft - 1) / Math.max(1, ticks)));
   else if (secondsLeft === view.timerWarningSeconds) heartbeat(0.5);
-}
-
-function renderSoundButton(): void {
-  const b = $('btn-sound');
-  b.textContent = muted ? '🔇' : '🔊';
-  b.title = muted ? 'Turn sound on' : 'Turn sound off';
-  b.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
 }
 
 // ===================================================================== investment drafts
@@ -412,12 +437,15 @@ function initHome(): void {
   const invited = location.pathname.match(/^\/join\/([A-Za-z0-9]+)/)?.[1] ?? new URLSearchParams(location.search).get('code');
   if (invited) {
     codeInput.value = invited.toUpperCase();
-    $('home-invite-code').textContent = codeInput.value;
-    $('home-invite').classList.remove('hidden');
-    $('btn-join').classList.add('btn-primary');
-    $('btn-create').classList.remove('btn-primary');
     setTimeout(() => nameInput.focus(), 0);
   }
+  // With a code entered, the only choice is to join it.
+  const syncJoinMode = () => {
+    const joining = !!codeInput.value.trim();
+    $('home-create').classList.toggle('hidden', joining);
+    $('btn-join').classList.toggle('btn-primary', joining);
+  };
+  syncJoinMode();
 
   const setError = (msg: string) => ($('home-error').textContent = msg);
 
@@ -442,29 +470,13 @@ function initHome(): void {
   });
   nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') (codeInput.value.trim() ? go('join') : go('create')); });
   codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-join').click(); });
-  codeInput.addEventListener('input', () => { codeInput.value = codeInput.value.toUpperCase(); });
+  codeInput.addEventListener('input', () => { codeInput.value = codeInput.value.toUpperCase(); syncJoinMode(); });
 }
 
 // ===================================================================== lobby
 
 function initLobby(): void {
-  $('btn-copy-code').addEventListener('click', () => { if (view) copyText(view.code, 'Lobby code'); });
-  $('btn-copy-link').addEventListener('click', () => { if (view) copyText(inviteLink(view.code), 'Invite link'); });
-  $('invite-link').addEventListener('focus', (e) => (e.target as HTMLInputElement).select());
   $('btn-leave-lobby').addEventListener('click', leaveGame);
-
-  const renameInput = $<HTMLInputElement>('lobby-name');
-  const rename = async () => {
-    const res = await call('rename', { name: renameInput.value });
-    $('lobby-error').textContent = res.ok ? '' : res.error ?? '';
-    if (res.ok) {
-      localStorage.setItem('electoralEmpire.name', renameInput.value.trim());
-      toast('Name updated', 'good', 1500);
-      renameInput.blur();
-    }
-  };
-  $('btn-rename').addEventListener('click', rename);
-  renameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') rename(); });
 
   $('btn-start').addEventListener('click', async () => {
     const res = await call('startGame');
@@ -476,7 +488,6 @@ function renderLobby(): void {
   if (!view) return;
   const self = me();
   $('lobby-code').textContent = view.code;
-  $<HTMLInputElement>('invite-link').value = inviteLink(view.code);
   $('lobby-count').textContent = `${view.players.length}/${view.maxPlayers}`;
 
   $('lobby-player-list').replaceChildren(...view.players.map((p) => {
@@ -498,10 +509,6 @@ function renderLobby(): void {
     return li;
   }));
 
-  // Name field (don't clobber while typing)
-  const renameInput = $<HTMLInputElement>('lobby-name');
-  if (document.activeElement !== renameInput && self) renameInput.value = self.name;
-
   // Candidates other players picked can't be chosen when candidates are unique.
   const taken = new Map<string, string>();
   if (view.uniqueCandidates) for (const p of view.players) if (p.id !== view.you && p.candidateId) taken.set(p.candidateId, p.name);
@@ -517,10 +524,11 @@ function renderLobby(): void {
   startBtn.classList.toggle('hidden', !isHost);
   startBtn.disabled = !enough || unpicked.length > 0;
   let hint: string;
-  if (!enough) hint = `Need at least ${view.minPlayersToStart} players (share the invite link above).`;
+  if (!enough) hint = `Need at least ${view.minPlayersToStart} players.`;
   else if (unpicked.length) hint = `Waiting for ${unpicked.map((p) => p.name).join(', ')} to pick a candidate.`;
-  else hint = isHost ? 'Everyone is ready!' : 'Everyone is ready. Waiting for the host to start…';
+  else hint = '';
   $('start-hint').textContent = hint;
+  $('start-area').classList.toggle('hidden', !isHost && !hint);
 }
 
 // ===================================================================== candidate picker
@@ -545,7 +553,7 @@ function renderPicker(box: HTMLElement, selectedId: string, takenBy: Map<string,
   const list = el('div', { className: 'picker-list' }, ...CANDIDATES.filter((c) => c.party === pickerParty).map((c) => {
     const taker = takenBy.get(c.id);
     const avatar = el('div', { className: 'avatar', textContent: initials(c.name) });
-    avatar.style.background = PARTY_COLORS[c.party];
+    avatar.style.background = tone(PARTY_COLORS[c.party]);
     const btn = el('button', { type: 'button', className: `pick${c.id === selectedId ? ' mine' : ''}`, disabled: !!taker },
       avatar,
       el('div', { className: 'pick-text' },
@@ -557,6 +565,13 @@ function renderPicker(box: HTMLElement, selectedId: string, takenBy: Map<string,
     return btn;
   }));
 
+  const detail = candidateDetail(selected);
+  box.replaceChildren(tabs, el('div', { className: 'picker-body' }, list, detail));
+  box.querySelector('.picker-list')!.scrollTop = listScroll;
+}
+
+/** A candidate's name and party, with their bonuses and penalties side by side. */
+function candidateDetail(selected: Candidate | undefined, showParty = true): HTMLElement {
   const detail = el('div', { className: 'picker-detail' });
   if (selected) {
     const mods = Object.entries(selected.modifiers ?? {}).filter(([g]) => anyGroupName(g)); // groups the game doesn't have are ignored
@@ -566,7 +581,7 @@ function renderPicker(box: HTMLElement, selectedId: string, takenBy: Map<string,
         el('div', { className: 'mod' }, el('b', { textContent: `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%` }), anyGroupName(g)!)),
     );
     detail.append(
-      el('div', { className: 'picker-name' }, el('b', { textContent: selected.name }), el('span', { className: `party-badge party-${selected.party}`, textContent: selected.party })),
+      el('div', { className: 'picker-name' }, el('b', { textContent: selected.name }), showParty ? el('span', { className: `party-badge party-${selected.party}`, textContent: selected.party }) : null),
       el('div', { className: 'mods-wrap' },
         column('Bonus', mods.filter(([, p]) => p > 0), 'plus'),
         column('Penalty', mods.filter(([, p]) => p < 0), 'minus'),
@@ -575,9 +590,19 @@ function renderPicker(box: HTMLElement, selectedId: string, takenBy: Map<string,
   } else {
     detail.classList.add('empty');
   }
+  return detail;
+}
 
-  box.replaceChildren(tabs, el('div', { className: 'picker-body' }, list, detail));
-  box.querySelector('.picker-list')!.scrollTop = listScroll;
+function openBonuses(): void {
+  bonusesOpen = true;
+  const cid = me()?.candidateId;
+  $('bonuses-body').replaceChildren(el('h2', { textContent: 'Bonuses' }), candidateDetail(cid ? CAND_BY_ID.get(cid) : undefined, false));
+  $('modal-bonuses').classList.remove('hidden');
+}
+
+function closeBonuses(): void {
+  bonusesOpen = false;
+  $('modal-bonuses').classList.add('hidden');
 }
 
 // ===================================================================== map
@@ -591,6 +616,7 @@ interface MapState {
   d: string;        // outline used for hover / selection / group highlight (includes the inset)
   shape: string;    // the state's own shape, for pictures of it
   bounds: Bounds;   // bounding box of `shape`
+  anchor: Pt;       // where its label / point counts go (on the inset for tiny states)
   label?: SVGTextElement;
   inset?: SVGPathElement;
   insetLine?: SVGLineElement;
@@ -661,23 +687,22 @@ async function buildMap(): Promise<void> {
     statesG.append(path);
     if (!info) {
       path.classList.add('inert');
-      path.setAttribute('fill', '#3a4566');
       continue;
     }
     path.dataset.state = info.id;
-    const ms: MapState = { info, path, d, shape: d, bounds: ringsBounds(rings) };
+    const main = largestPolygon(f);
+    const area = pathGen.area(main);
+    const [cx, cy] = pathGen.centroid(main);
+    const [nx, ny] = LABEL_NUDGE[info.id] ?? [0, 0];
+    const ms: MapState = { info, path, d, shape: d, bounds: ringsBounds(rings), anchor: [cx + nx, cy + ny] };
     mapStates.set(info.id, ms);
     const inset = INSETS[info.id];
     if (inset) path.classList.add('passive');
     else wireStateEvents(path, info.id);
 
-    const main = largestPolygon(f);
-    const area = pathGen.area(main);
-    const [cx, cy] = pathGen.centroid(main);
     if (inset) {
       buildInset(ms, rings, [cx, cy], inset);
     } else if (area >= LABEL_MIN_AREA) {
-      const [nx, ny] = LABEL_NUDGE[info.id] ?? [0, 0];
       const text = svg('text', { x: (cx + nx).toFixed(1), y: (cy + ny).toFixed(1), class: 'ev-label dark' });
       text.textContent = String(info.electoralVotes);
       labelsG.append(text);
@@ -711,16 +736,13 @@ function buildInset(ms: MapState, rings: Pt[][], from: Pt, cfg: { at: Pt; scale:
   const biggest = moved.reduce((a, b) => (Math.abs(ringArea(b)) > Math.abs(ringArea(a)) ? b : a));
   const [lx, ly] = geoPath().centroid({ type: 'Polygon', coordinates: [biggest] });
   const text = svg('text', { x: lx.toFixed(1), y: ly.toFixed(1), class: 'ev-label dark' });
-  const abbr = svg('tspan', { x: lx.toFixed(1), dy: '-0.55em', class: 'abbr' });
-  abbr.textContent = ms.info.id;
-  const ev = svg('tspan', { x: lx.toFixed(1), dy: '1.15em' });
-  ev.textContent = String(ms.info.electoralVotes);
-  text.append(abbr, ev);
+  text.textContent = String(ms.info.electoralVotes);
   svgEl('map-labels').append(text);
 
   ms.inset = shape;
   ms.insetLine = line;
   ms.label = text;
+  ms.anchor = [lx, ly];
   ms.d += d;
 }
 
@@ -873,16 +895,167 @@ function renderGroupHighlight(): void {
   for (const ms of mapStates.values()) {
     const id = ms.info.id;
     const lit = g ? ms.info.groups.includes(g.id)
-      : pid ? view?.owners[id] === pid || (!view?.owners[id] && (held(id)[pid] ?? 0) > 0)
+      : pid ? view?.owners[id] === pid || (held(id)[pid] ?? 0) > 0 || stakedIn(id, pid)
       : true;
     for (const node of [ms.path, ms.label, ms.inset, ms.insetLine]) node?.classList.toggle('dim', !lit);
     if ((g || pid) && lit) outlineG.append(svg('path', { d: ms.d, class: 'group-outline' }));
   }
+  renderPlayerBadges();
+}
+
+/** Drawn badges, kept so zooming can keep them the same size on screen. */
+let badges: { g: SVGGElement; at: Pt }[] = [];
+const BADGE = 13; // px, one player's chip
+
+/**
+ * With a player selected: on each state they own or have points in, a chip per player there
+ * (the selected player first, then most points) showing how many points each has.
+ */
+function renderPlayerBadges(): void {
+  const layer = svgEl('map-badges');
+  layer.replaceChildren();
+  badges = [];
+  for (const ms of mapStates.values()) ms.label?.classList.remove('covered');
+  const pid = selectedPlayerId;
+  if (!view || !pid) return;
+  for (const ms of mapStates.values()) {
+    const id = ms.info.id;
+    const pts = held(id);
+    if (view.owners[id] !== pid && !((pts[pid] ?? 0) > 0) && !stakedIn(id, pid)) continue;
+    // Everyone in the state: points now, or invested before and lost them (shown as 0).
+    const others = [...new Set([...Object.keys(pts).filter((o) => pts[o] > 0), ...(view.stakes[id] ?? [])])]
+      .filter((o) => o !== pid && !playerById(o)?.eliminated)
+      .sort((a, b) => (pts[b] ?? 0) - (pts[a] ?? 0));
+    const ids = [pid, ...others];
+    const g = svg('g', { class: 'badge' });
+    const width = ids.length * BADGE + (ids.length - 1) * 2;
+    ids.forEach((o, i) => {
+      const x = -width / 2 + i * (BADGE + 2);
+      g.append(svg('rect', { x, y: -BADGE / 2, width: BADGE, height: BADGE, rx: 2.5, fill: colorOf(o), class: o === pid ? 'sel' : '' }));
+      const t = svg('text', { x: x + BADGE / 2, y: 0.5 });
+      t.textContent = String(pts[o] ?? 0);
+      g.append(t);
+    });
+    layer.append(g);
+    badges.push({ g, at: ms.anchor });
+    ms.label?.classList.add('covered');
+  }
+  placeBadges();
+}
+
+// ===================================================================== pan & zoom
+
+const MAP_W = 1000;
+const MAP_H = 615;
+const MAX_ZOOM = 8;
+const MIN_ZOOM = 0.8;  // a little room to zoom out past the default view
+const PAN_SLACK = 0.12; // how far (share of the map) it can be dragged past its edges
+const zoom = { k: 1, x: 0, y: 0 };
+
+/** Size factor for labels and badges: they grow a little as you zoom in, not as fast as the map. */
+function labelScale(): number {
+  return 1 / Math.sqrt(zoom.k);
+}
+
+function placeBadges(): void {
+  const s = labelScale();
+  for (const { g, at } of badges) g.setAttribute('transform', `translate(${at[0].toFixed(1)},${at[1].toFixed(1)}) scale(${s.toFixed(4)})`);
+}
+
+function applyZoom(): void {
+  zoom.k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom.k));
+  const clamp = (v: number, size: number) => {
+    const edge = size * (1 - zoom.k); // offset that lines the far edge up with the view
+    const slack = size * PAN_SLACK;
+    return Math.min(Math.max(edge, 0) + slack, Math.max(Math.min(edge, 0) - slack, v));
+  };
+  zoom.x = clamp(zoom.x, MAP_W);
+  zoom.y = clamp(zoom.y, MAP_H);
+  svgEl('map-view').setAttribute('transform', `translate(${zoom.x.toFixed(2)},${zoom.y.toFixed(2)}) scale(${zoom.k.toFixed(4)})`);
+  $('map').style.setProperty('--lz', labelScale().toFixed(4));
+  placeBadges();
+}
+
+/** A screen point in map units (before the zoom). */
+function mapPoint(clientX: number, clientY: number): Pt {
+  const m = svgEl<SVGSVGElement>('map').getScreenCTM()!;
+  return [(clientX - m.e) / m.a, (clientY - m.f) / m.d];
+}
+
+/** Zooms to `k`, keeping the map point `p` where it is on screen. */
+function zoomAt(p: Pt, k: number): void {
+  const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+  const r = next / zoom.k;
+  zoom.x = p[0] - (p[0] - zoom.x) * r;
+  zoom.y = p[1] - (p[1] - zoom.y) * r;
+  zoom.k = next;
+  applyZoom();
+}
+
+function resetZoom(): void {
+  Object.assign(zoom, { k: 1, x: 0, y: 0 });
+  applyZoom();
+}
+
+/** Scroll wheel or pinch to zoom, drag to pan. A drag doesn't count as a click on a state. */
+function initMapZoom(): void {
+  const map = svgEl<SVGSVGElement>('map');
+
+  map.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomAt(mapPoint(e.clientX, e.clientY), zoom.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+  }, { passive: false });
+
+  const pointers = new Map<number, Pt>(); // screen positions of the pointers that are down
+  let downAt: Pt = [0, 0];
+  let dragging = false;
+  let suppressClick = false;
+  const midDist = () => {
+    const [a, b] = [...pointers.values()];
+    return { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Pt, dist: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+  };
+
+  map.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 1) { downAt = [e.clientX, e.clientY]; dragging = false; suppressClick = false; }
+  });
+  window.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    if (pointers.size === 2) {
+      const before = midDist();
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      const after = midDist();
+      const m = map.getScreenCTM()!;
+      zoom.x += (after.mid[0] - before.mid[0]) / m.a;
+      zoom.y += (after.mid[1] - before.mid[1]) / m.d;
+      if (before.dist > 0) zoomAt(mapPoint(after.mid[0], after.mid[1]), zoom.k * (after.dist / before.dist));
+      dragging = suppressClick = true;
+      return;
+    }
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!dragging && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5) return;
+    if (!dragging) { dragging = suppressClick = true; map.classList.add('panning'); hoverState(null); }
+    const m = map.getScreenCTM()!;
+    zoom.x += (e.clientX - prev[0]) / m.a;
+    zoom.y += (e.clientY - prev[1]) / m.d;
+    applyZoom();
+  });
+  const up = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) { dragging = false; map.classList.remove('panning'); }
+  };
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+  // The click that ends a drag shouldn't open a state.
+  map.addEventListener('click', (e) => { if (suppressClick) { e.stopPropagation(); suppressClick = false; } }, true);
+  applyZoom();
 }
 
 function selectPlayer(id: string | null): void {
   selectedPlayerId = selectedPlayerId === id ? null : id;
-  if (selectedPlayerId) selectedGroupId = null;
+  if (selectedPlayerId) { selectedGroupId = null; if (sidePanel === 'states') sidePanel = null; }
   renderGame();
 }
 
@@ -941,6 +1114,7 @@ function selectGroup(id: string | null, keep = false): void {
 function setSidePanel(panel: 'states' | 'national' | null): void {
   sidePanel = panel;
   if (panel !== 'states') selectedGroupId = null;
+  if (panel === 'states') selectedPlayerId = null;
   renderGame();
 }
 
@@ -1068,20 +1242,16 @@ function initGame(): void {
   $('btn-national').addEventListener('click', () => setSidePanel(sidePanel === 'national' ? null : 'national'));
   $('btn-groups-close').addEventListener('click', () => setSidePanel(null));
   $('btn-results').addEventListener('click', () => (resultsOpen ? closeResults() : openResults()));
-  $('btn-sound').addEventListener('click', () => {
-    muted = !muted;
-    localStorage.setItem(MUTED_KEY, muted ? '1' : '0');
-    renderSoundButton();
-    if (!muted) heartbeat(0.5);
-  });
-  renderSoundButton();
+  $('btn-bonuses').addEventListener('click', () => (bonusesOpen ? closeBonuses() : openBonuses()));
+  $('modal-bonuses').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeBonuses(); });
+  initMapZoom();
   // Sound can only start after a click; keep the audio unlocked.
-  document.addEventListener('pointerdown', () => { if (!muted) audio(); }, true);
+  document.addEventListener('pointerdown', () => audio(), true);
 
   // Windows close with their ✕, by clicking the dimmed background, or with Escape.
   for (const btn of document.querySelectorAll<HTMLElement>('[data-close]')) {
     const which = btn.dataset.close;
-    btn.addEventListener('click', () => (which === 'results' ? closeResults() : which === 'ballot' ? closeBallot() : selectState(null)));
+    btn.addEventListener('click', () => (which === 'results' ? closeResults() : which === 'ballot' ? closeBallot() : which === 'bonuses' ? closeBonuses() : selectState(null)));
   }
   $('modal-state').addEventListener('click', (e) => { if (e.target === e.currentTarget) selectState(null); });
   $('modal-results').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeResults(); });
@@ -1090,6 +1260,7 @@ function initGame(): void {
     if (!view || view.phase === 'lobby') return;
     if (e.key === 'Escape') {
       if (ballotOpen) closeBallot();
+      else if (bonusesOpen) closeBonuses();
       else if (resultsOpen) closeResults();
       else if (selectedStateId) selectState(null);
       else if (selectedPlayerId) selectPlayer(null);
@@ -1115,11 +1286,6 @@ function renderGame(): void {
   // Top bar
   $('bar-turn').replaceChildren(view.maxTurns > 0 ? `${view.turn} / ${view.maxTurns}` : String(view.turn));
   if (playing && view.ballotTurn === view.turn) $('bar-turn').append(el('span', { className: 'ballot-tag', textContent: 'Ballot' }));
-  const bm = $('bar-money');
-  bm.replaceChildren(money((self?.money ?? 0) - plan.general));
-  const fundsLeft = sum(Object.values(self?.groupFunds ?? {})) - sum(Object.values(plan.groups));
-  if (fundsLeft > 0) bm.append(el('span', { className: 'sub', textContent: ` + ${money(fundsLeft)} group funds` }));
-  $('bar-ev').textContent = String(self?.electoralVotes ?? 0);
   $<HTMLButtonElement>('btn-results').disabled = !view.lastResult;
   const endBtn = $<HTMLButtonElement>('btn-end-turn');
   if (!playing) {
@@ -1158,18 +1324,17 @@ function renderGame(): void {
       const funds = sum(Object.values(p.groupFunds));
       let status: HTMLElement;
       if (view!.phase === 'ended' && view!.winners.includes(p.id)) status = el('span', { className: 'status winner', textContent: 'Winner' });
-      else if (p.eliminated) status = el('span', { className: 'status out', textContent: 'Out' });
+      else if (p.eliminated) status = el('span', { className: 'status out', textContent: p.left ? 'Left' : 'Out' });
       else if (view!.phase === 'ended') status = el('span');
       else if (!p.connected) status = el('span', { className: 'status offline', textContent: 'Offline' });
       else if (p.doneThisTurn) status = el('span', { className: 'status done', textContent: '✓ Done' });
       else status = el('span', { className: 'status thinking', textContent: 'Thinking' });
       const li = el('li', { className: [p.id === view!.you ? 'me' : '', p.id === selectedPlayerId ? 'picked' : '', p.eliminated ? 'out' : ''].join(' '), title: 'Show on the map' },
+        el('div', { className: 'pev' }, el('b', { textContent: String(p.electoralVotes) }), el('span', { textContent: 'Electoral votes' })),
         el('div', { className: 'pname', textContent: p.name + (p.id === view!.you ? ' (you)' : '') }),
         status,
-        el('div', { className: 'pcand' }, cand ? `${cand.name} · ` : '', cand ? el('span', { className: `party-badge party-${cand.party}`, textContent: cand.party }) : null),
+        el('div', { className: 'pcand', textContent: cand?.name ?? '' }),
         el('div', { className: 'pstats' },
-          el('span', {}, el('b', { textContent: String(p.electoralVotes) }), ' EV'),
-          el('span', {}, el('b', { textContent: String(p.stateCount) }), p.stateCount === 1 ? ' state' : ' states'),
           el('span', { title: funds ? `${money(p.money)} general + ${money(funds)} group funds` : 'General cash' }, el('b', { textContent: money(p.money + funds) })),
         ),
       );
@@ -1184,6 +1349,7 @@ function renderGame(): void {
   const pl = $('pending-list');
   const pending = allPending();
   $('pending-total').textContent = pending.length ? `· ${money(pendingCost())}` : '';
+  $('pending-panel').classList.toggle('hidden', !pending.length);
   {
     pl.replaceChildren(...pending.map(([id, n]) => {
       const name = el('span', { textContent: `${targetName(id)} · ${money(n * priceOf(id))}` });
@@ -1426,12 +1592,33 @@ function renderResultsModal(): void {
     pages > 1 ? el('span', { className: 'count', textContent: `${resultsIndex + 1} of ${pages}` }) : null,
   )];
 
-  const body: Node[] = [];
   let nav: HTMLElement | null = null;
-  if (resultsIndex === 0) {
+  if (pages > 1) {
+    const prev = el('button', { className: 'btn', textContent: '‹ Previous', disabled: resultsIndex === 0 });
+    prev.addEventListener('click', () => stepResults(-1));
+    const last = resultsIndex >= pages - 1;
+    const next = el('button', { className: `btn${last ? ' btn-primary' : ''}`, textContent: last ? 'Done' : 'Next ›' });
+    next.addEventListener('click', () => stepResults(1));
+    nav = el('div', { className: 'results-nav' }, prev, el('span', { className: 'grow' }), next);
+  }
+
+  // Fixed-size window, as tall as its tallest page: the page scrolls in the middle if the screen is
+  // too short, and the buttons stay put from page to page.
+  const scroll = el('div', { className: 'results-scroll' }, ...resultsBody(r, changes, resultsIndex));
+  parts.push(scroll);
+  if (nav) parts.push(nav);
+  $('results-body').replaceChildren(...parts);
+  modal.classList.remove('hidden');
+  scroll.style.height = `${resultsHeight(r, changes, scroll)}px`;
+}
+
+/** The middle of one results page: the overview (page 0) or one state's changes. */
+function resultsBody(r: TurnResult, changes: StateChange[], index: number): Node[] {
+  const body: Node[] = [];
+  if (index === 0) {
     body.push(...resultsOverview(r));
   } else {
-    const c = changes[resultsIndex - 1];
+    const c = changes[index - 1];
     const id = c.targetId;
     const s = STATE_BY_ID.get(id);
     const name = targetName(id);
@@ -1462,18 +1649,9 @@ function renderResultsModal(): void {
     body.push(stage);
   }
 
-  if (pages > 1) {
-    const prev = el('button', { className: 'btn', textContent: '‹ Previous', disabled: resultsIndex === 0 });
-    prev.addEventListener('click', () => stepResults(-1));
-    const last = resultsIndex >= pages - 1;
-    const next = el('button', { className: `btn${last ? ' btn-primary' : ''}`, textContent: last ? 'Done' : 'Next ›' });
-    next.addEventListener('click', () => stepResults(1));
-    nav = el('div', { className: 'results-nav' }, prev, el('span', { className: 'grow' }), next);
-  }
-
   // What you were paid for the coming turn, by source.
-  const inc = r.income[view.you];
-  if (inc && resultsIndex === 0) {
+  const inc = r.income[view!.you];
+  if (inc && index === 0) {
     const bits: (Node | string)[] = [el('b', { textContent: money(inc.general) }), ' general cash'];
     for (const [gid, amount] of Object.entries(inc.groups)) {
       const g = GROUP_BY_ID.get(gid);
@@ -1490,11 +1668,26 @@ function renderResultsModal(): void {
     body.push(el('div', { className: 'income' }, 'Your income: ', ...bits));
   }
 
-  // Fixed-size window: the page scrolls in the middle so the buttons stay put.
-  parts.push(el('div', { className: 'results-scroll' }, ...body));
-  if (nav) parts.push(nav);
-  $('results-body').replaceChildren(...parts);
-  modal.classList.remove('hidden');
+  return body;
+}
+
+let resultsSized = { key: '', height: 0 };
+
+/** Height of the tallest results page at the window's current width (measured once per turn). */
+function resultsHeight(r: TurnResult, changes: StateChange[], scroll: HTMLElement): number {
+  const key = `${r.turn}:${changes.length}:${scroll.clientWidth}`;
+  if (resultsSized.key === key) return resultsSized.height;
+  const probe = el('div', { className: 'results-scroll' });
+  probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${scroll.clientWidth}px;height:auto;overflow:visible`;
+  scroll.parentElement!.append(probe);
+  let height = 0;
+  for (let i = 0; i <= changes.length; i++) {
+    probe.replaceChildren(...resultsBody(r, changes, i));
+    height = Math.max(height, probe.scrollHeight);
+  }
+  probe.remove();
+  resultsSized = { key, height };
+  return height;
 }
 
 // ===================================================================== ballot window
@@ -1614,9 +1807,10 @@ function leaveGame(): void {
   sidePanel = null;
   resultsOpen = false;
   ballotOpen = false;
+  closeBonuses();
+  resetZoom();
   lastResultTurn = 0;
   endModalDismissed = false;
-  $('home-invite').classList.add('hidden');
   render();
 }
 
@@ -1635,6 +1829,7 @@ async function tryResume(): Promise<void> {
 socket.on('gameState', (v) => {
   const prev = view;
   view = v;
+  toneAll(v.players);
   saveSession({ code: v.code, playerId: v.you });
   turnDeadline = Date.now() + v.turnRemainingMs;
   if (prev && prev.turn !== v.turn) clearDrafts(); // a new turn starts empty
@@ -1679,6 +1874,7 @@ async function boot(): Promise<void> {
   for (const g of NATIONAL) NATIONAL_BY_ID.set(g.id, g);
   CANDIDATES = data.candidates;
   for (const c of CANDIDATES) CAND_BY_ID.set(c.id, c);
+  applyTheme();
   await buildMap();
   render(); // the socket 'connect' handler resumes any saved session
 }
