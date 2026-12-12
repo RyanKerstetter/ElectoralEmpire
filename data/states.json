@@ -342,7 +342,7 @@
       "fips": "47",
       "electoralVotes": 11,
       "cost": 37500,
-      "groups": ["african_american", "oil_and_gas"]
+      "groups": ["african_american", "manufacturing"]
     },
     {
       "id": "TX",
@@ -398,7 +398,7 @@
       "fips": "55",
       "electoralVotes": 10,
       "cost": 35000,
-      "groups": ["swing_states", "manufacturing", "african_american","export_driven","high_tech"]
+      "groups": ["agriculture","manufacturing","swing_states"]
     },
     {
       "id": "WY",
