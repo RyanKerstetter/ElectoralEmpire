@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Electoral Empire</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗳️</text></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ============================== HOME ============================== -->
+  <section id="screen-home" class="screen">
+    <div class="home-card">
+      <h1 class="logo">Electoral <span>Empire</span></h1>
+      <p class="tagline">Invest in states, win electoral votes, take the country. 2&ndash;8 players.</p>
+      <div id="home-invite" class="invite-banner hidden">You've been invited to game <b id="home-invite-code"></b>. Enter your name and join.</div>
+
+      <label class="field">
+        <span>Your name</span>
+        <input id="home-name" maxlength="20" autocomplete="off" placeholder="e.g. Ryan" />
+      </label>
+
+      <div class="field">
+        <span>Your candidate</span>
+        <div id="home-picker" class="picker"></div>
+      </div>
+
+      <button id="btn-create" class="btn btn-primary btn-block">Create game</button>
+
+      <div class="divider"><span>or join with a code</span></div>
+
+      <div class="join-row">
+        <input id="home-code" class="code-input" maxlength="10" autocomplete="off" placeholder="CODE" />
+        <button id="btn-join" class="btn">Join</button>
+      </div>
+
+      <p id="home-error" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- ============================== LOBBY ============================== -->
+  <section id="screen-lobby" class="screen hidden">
+    <header class="lobby-header">
+      <div>
+        <div class="muted small">Lobby code &mdash; share the link with friends</div>
+        <div class="lobby-code-row">
+          <span id="lobby-code" class="lobby-code"></span>
+          <button id="btn-copy-code" class="btn btn-small">Copy code</button>
+        </div>
+        <div class="invite-row">
+          <input id="invite-link" class="invite-link" readonly />
+          <button id="btn-copy-link" class="btn btn-primary btn-small">Copy invite link</button>
+        </div>
+      </div>
+      <button id="btn-leave-lobby" class="btn btn-ghost">Leave</button>
+    </header>
+
+    <div class="lobby-body">
+      <aside class="panel lobby-players">
+        <h2>Players <span id="lobby-count" class="muted"></span></h2>
+        <ul id="lobby-player-list" class="player-list"></ul>
+
+        <label class="field">
+          <span>Your display name</span>
+          <div class="join-row">
+            <input id="lobby-name" maxlength="20" autocomplete="off" />
+            <button id="btn-rename" class="btn">Save</button>
+          </div>
+        </label>
+        <p id="lobby-error" class="error" role="alert"></p>
+
+        <div class="start-area">
+          <button id="btn-start" class="btn btn-primary btn-block">Start game</button>
+          <p id="start-hint" class="muted small"></p>
+        </div>
+      </aside>
+
+      <main class="panel lobby-candidates">
+        <h2>Your candidate</h2>
+        <div id="lobby-picker" class="picker"></div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============================== GAME ============================== -->
+  <section id="screen-game" class="screen hidden">
+    <header class="game-bar">
+      <div class="bar-toggles">
+        <button id="btn-groups" class="btn groups-toggle" aria-expanded="false" aria-controls="groups-panel">State groups</button>
+        <button id="btn-national" class="btn groups-toggle" aria-expanded="false" aria-controls="groups-panel">National groups</button>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Turn</div>
+        <div id="bar-turn" class="bar-value"></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Time left</div>
+        <div id="bar-timer" class="bar-value timer"></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">General cash</div>
+        <div id="bar-money" class="bar-value money"></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">Your electoral votes</div>
+        <div id="bar-ev" class="bar-value"></div>
+      </div>
+      <div class="bar-spacer"></div>
+      <button id="btn-sound" class="btn btn-icon" title="Turn sound off" aria-label="Sound on">🔊</button>
+      <button id="btn-results" class="btn">Results</button>
+      <button id="btn-end-turn" class="btn btn-primary btn-lg">End turn</button>
+    </header>
+
+    <div id="ev-bar" class="ev-bar" title="Share of all electoral votes"></div>
+
+    <div id="game-body" class="game-body">
+      <aside id="groups-panel" class="panel groups-panel hidden">
+        <div class="side-head">
+          <h2 id="side-title">State groups</h2>
+          <button id="btn-groups-close" class="icon-close" aria-label="Close state groups">✕</button>
+        </div>
+        <ul id="group-list" class="group-list"></ul>
+      </aside>
+
+      <main class="map-wrap">
+        <svg id="map" viewBox="0 0 1000 615" preserveAspectRatio="xMidYMid meet" aria-label="Map of the United States">
+          <defs>
+            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="7" height="7" fill="#e7eaf0"></rect>
+              <rect id="hatch-stripe" width="3.5" height="7" fill="#888"></rect>
+            </pattern>
+          </defs>
+          <g id="map-states"></g>
+          <g id="map-insets"></g>
+          <g id="map-group-outline"></g>
+          <g id="map-labels"></g>
+          <g id="map-hit"></g>
+          <path id="hover-outline" class="hover-outline" d=""></path>
+          <path id="select-outline" class="select-outline" d=""></path>
+        </svg>
+        <div id="tooltip" class="tooltip hidden"></div>
+      </main>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <h2>Players</h2>
+          <ul id="game-player-list" class="game-players"></ul>
+        </section>
+
+        <section class="panel">
+          <h2>Your funds</h2>
+          <div id="funds" class="funds"></div>
+        </section>
+
+        <section class="panel">
+          <h2>This turn's investments <span id="pending-total" class="muted"></span></h2>
+          <ul id="pending-list" class="pending-list"></ul>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================== STATE MODAL ============================== -->
+  <div id="modal-state" class="modal modal-soft hidden">
+    <div class="modal-card state-card" role="dialog" aria-modal="true">
+      <button class="icon-close modal-x" data-close="state" aria-label="Close">✕</button>
+      <div id="state-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================== RESULTS MODAL ============================== -->
+  <div id="modal-results" class="modal modal-soft hidden">
+    <div class="modal-card results-card" role="dialog" aria-modal="true">
+      <button class="icon-close modal-x" data-close="results" aria-label="Close">✕</button>
+      <div id="results-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================== BALLOT MODAL ============================== -->
+  <div id="modal-ballot" class="modal modal-ballot hidden">
+    <div class="modal-card ballot-card" role="dialog" aria-modal="true">
+      <button class="icon-close modal-x" data-close="ballot" aria-label="Close">✕</button>
+      <div id="ballot-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================== END MODAL ============================== -->
+  <div id="modal-end" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="end-title"></h2>
+      <p id="end-subtitle" class="muted"></p>
+      <ol id="end-standings" class="standings"></ol>
+      <div class="modal-actions">
+        <button id="btn-view-map" class="btn">View final map</button>
+        <button id="btn-back-menu" class="btn btn-primary">Back to menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script src="/bundle.js"></script>
+</body>
+</html>

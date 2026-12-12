@@ -1,0 +1,10 @@
+{
+  "groups": [
+    { "id": "youth_vote", "name": "Youth Vote", "color": "#4cc9f0", "cost": 25000, "returns": 50000 },
+    { "id": "big_conservative", "name": "Big Conservative", "color": "#c1121f", "cost": 50000, "returns": 100000 },
+    { "id": "labor_environment", "name": "Labor and Environment", "color": "#2a9d8f", "cost": 50000, "returns": 100000 },
+    { "id": "evangelicals", "name": "Evangelicals", "color": "#9d4edd", "cost": 37500, "returns": 75000 },
+    { "id": "womens_movement", "name": "Women's Movement", "color": "#f72585", "cost": 37500, "returns": 75000 },
+    { "id": "gun_lobby", "name": "Gun Lobby", "color": "#8d6e4b", "cost": 25000, "returns": 50000 }
+  ]
+}

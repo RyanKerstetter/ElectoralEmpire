@@ -1,0 +1,412 @@
+{
+  "states": [
+    {
+      "id": "AL",
+      "name": "Alabama",
+      "fips": "01",
+      "electoralVotes": 9,
+      "cost": 18000,
+      "groups": ["african_american","old_south"]
+    },
+    {
+      "id": "AK",
+      "name": "Alaska",
+      "fips": "02",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["oil_and_gas"]
+    },
+    {
+      "id": "AZ",
+      "name": "Arizona",
+      "fips": "04",
+      "electoralVotes": 11,
+      "cost": 24000,
+      "groups": ["swing_states", "latino", "african_american","town_and_gown"]
+    },
+    {
+      "id": "AR",
+      "name": "Arkansas",
+      "fips": "05",
+      "electoralVotes": 6,
+      "cost": 15000,
+      "groups": ["old_south"]
+    },
+    {
+      "id": "CA",
+      "name": "California",
+      "fips": "06",
+      "electoralVotes": 54,
+      "cost": 200000,
+      "groups": ["high_tech","latino", "oil_and_gas","agriculture","export_driven"]
+    },
+    {
+      "id": "CO",
+      "name": "Colorado",
+      "fips": "08",
+      "electoralVotes": 10,
+      "cost": 18000,
+      "groups": ["latino", "oil_and_gas"]
+    },
+    {
+      "id": "CT",
+      "name": "Connecticut",
+      "fips": "09",
+      "electoralVotes": 7,
+      "cost": 15000,
+      "groups": ["high_tech"]
+    },
+    {
+      "id": "DE",
+      "name": "Delaware",
+      "fips": "10",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["african_american", "high_tech"]
+    },
+    {
+      "id": "DC",
+      "name": "District of Columbia",
+      "fips": "11",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["town_and_gown","african_american"]
+    },
+    {
+      "id": "FL",
+      "name": "Florida",
+      "fips": "12",
+      "electoralVotes": 30,
+      "cost": 100000,
+      "groups": ["african_american", "export_driven", "agriculture","swing_states","latino"]
+    },
+    {
+      "id": "GA",
+      "name": "Georgia",
+      "fips": "13",
+      "electoralVotes": 16,
+      "cost": 37500,
+      "groups": ["swing_states", "african_american", "old_south"]
+    },
+    {
+      "id": "HI",
+      "name": "Hawaii",
+      "fips": "15",
+      "electoralVotes": 4,
+      "cost": 12500,
+      "groups": ["agriculture"]
+    },
+    {
+      "id": "ID",
+      "name": "Idaho",
+      "fips": "16",
+      "electoralVotes": 4,
+      "cost": 12500,
+      "groups": ["agriculture"]
+    },
+    {
+      "id": "IL",
+      "name": "Illinois",
+      "fips": "17",
+      "electoralVotes": 19,
+      "cost": 50000,
+      "groups": ["manufacturing", "agriculture", "african_american","latino","export_driven"]
+    },
+    {
+      "id": "IN",
+      "name": "Indiana",
+      "fips": "18",
+      "electoralVotes": 11,
+      "cost": 25000,
+      "groups": ["manufacturing"]
+    },
+    {
+      "id": "IA",
+      "name": "Iowa",
+      "fips": "19",
+      "electoralVotes": 6,
+      "cost": 20000,
+      "groups": ["agriculture","swing_states","town_and_gown"]
+    },
+    {
+      "id": "KS",
+      "name": "Kansas",
+      "fips": "20",
+      "electoralVotes": 6,
+      "cost": 20000,
+      "groups": ["agriculture"]
+    },
+    {
+      "id": "KY",
+      "name": "Kentucky",
+      "fips": "21",
+      "electoralVotes": 8,
+      "cost": 25000,
+      "groups": ["manufacturing"]
+    },
+    {
+      "id": "LA",
+      "name": "Louisiana",
+      "fips": "22",
+      "electoralVotes": 8,
+      "cost": 25000,
+      "groups": ["african_american", "export_driven", "old_south","oil_and_gas"]
+    },
+    {
+      "id": "ME",
+      "name": "Maine",
+      "fips": "23",
+      "electoralVotes": 4,
+      "cost": 12500,
+      "groups": ["town_and_gown"]
+    },
+    {
+      "id": "MD",
+      "name": "Maryland",
+      "fips": "24",
+      "electoralVotes": 10,
+      "cost": 35000,
+      "groups": ["african_american", "high_tech", "old_south"]
+    },
+    {
+      "id": "MA",
+      "name": "Massachusetts",
+      "fips": "25",
+      "electoralVotes": 11,
+      "cost": 37500,
+      "groups": ["high_tech", "town_and_gown"]
+    },
+    {
+      "id": "MI",
+      "name": "Michigan",
+      "fips": "26",
+      "electoralVotes": 15,
+      "cost": 45000,
+      "groups": ["african_american", "high_tech", "manufacturing","export_driven","swing_states"]
+    },
+    {
+      "id": "MN",
+      "name": "Minnesota",
+      "fips": "27",
+      "electoralVotes": 10,
+      "cost": 35000,
+      "groups": ["agriculture","town_and_gown"]
+    },
+    {
+      "id": "MS",
+      "name": "Mississippi",
+      "fips": "28",
+      "electoralVotes": 6,
+      "cost": 20000,
+      "groups": ["old_south", "african_american"]
+    },
+    {
+      "id": "MO",
+      "name": "Missouri",
+      "fips": "29",
+      "electoralVotes": 10,
+      "cost": 35000,
+      "groups": ["town_and_gown"]
+    },
+    {
+      "id": "MT",
+      "name": "Montana",
+      "fips": "30",
+      "electoralVotes": 4,
+      "cost": 10000,
+      "groups": []
+    },
+    {
+      "id": "NE",
+      "name": "Nebraska",
+      "fips": "31",
+      "electoralVotes": 5,
+      "cost": 15000,
+      "groups": ["agriculture"]
+    },
+    {
+      "id": "NV",
+      "name": "Nevada",
+      "fips": "32",
+      "electoralVotes": 6,
+      "cost": 17500,
+      "groups": ["latino", "swing_states"]
+    },
+    {
+      "id": "NH",
+      "name": "New Hampshire",
+      "fips": "33",
+      "electoralVotes": 4,
+      "cost": 12500,
+      "groups": ["high_tech","swing_states","town_and_gown"]
+    },
+    {
+      "id": "NJ",
+      "name": "New Jersey",
+      "fips": "34",
+      "electoralVotes": 14,
+      "cost": 42500,
+      "groups": ["latino"]
+    },
+    {
+      "id": "NM",
+      "name": "New Mexico",
+      "fips": "35",
+      "electoralVotes": 5,
+      "cost": 15000,
+      "groups": ["latino", "oil_and_gas"]
+    },
+    {
+      "id": "NY",
+      "name": "New York",
+      "fips": "36",
+      "electoralVotes": 28,
+      "cost": 150000,
+      "groups": ["african_american", "export_driven", "african_american","high_tech","town_and_gown"]
+    },
+    {
+      "id": "NC",
+      "name": "North Carolina",
+      "fips": "37",
+      "electoralVotes": 16,
+      "cost": 42500,
+      "groups": ["swing_states", "old_south", "agriculture","african_american","manufacturing"]
+    },
+    {
+      "id": "ND",
+      "name": "North Dakota",
+      "fips": "38",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["oil_and_gas", "town_and_gown"]
+    },
+    {
+      "id": "OH",
+      "name": "Ohio",
+      "fips": "39",
+      "electoralVotes": 17,
+      "cost": 50000,
+      "groups": ["export_driven", "manufacturing"]
+    },
+    {
+      "id": "OK",
+      "name": "Oklahoma",
+      "fips": "40",
+      "electoralVotes": 7,
+      "cost": 20000,
+      "groups": ["oil_and_gas"]
+    },
+    {
+      "id": "OR",
+      "name": "Oregon",
+      "fips": "41",
+      "electoralVotes": 8,
+      "cost": 22500,
+      "groups": ["export_driven"]
+    },
+    {
+      "id": "PA",
+      "name": "Pennsylvania",
+      "fips": "42",
+      "electoralVotes": 19,
+      "cost": 60000,
+      "groups": ["high_tech", "manufacturing", "export_driven", "swing_states"]
+    },
+    {
+      "id": "RI",
+      "name": "Rhode Island",
+      "fips": "44",
+      "electoralVotes": 4,
+      "cost": 12500,
+      "groups": ["town_and_gown"]
+    },
+    {
+      "id": "SC",
+      "name": "South Carolina",
+      "fips": "45",
+      "electoralVotes": 9,
+      "cost": 32500,
+      "groups": ["african_american", "old_south"]
+    },
+    {
+      "id": "SD",
+      "name": "South Dakota",
+      "fips": "46",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["oil_and_gas"]
+    },
+    {
+      "id": "TN",
+      "name": "Tennessee",
+      "fips": "47",
+      "electoralVotes": 11,
+      "cost": 37500,
+      "groups": ["african_american", "oil_and_gas"]
+    },
+    {
+      "id": "TX",
+      "name": "Texas",
+      "fips": "48",
+      "electoralVotes": 40,
+      "cost": 200000,
+      "groups": ["latino", "oil_and_gas", "export_driven","agriculture","manufacturing"]
+    },
+    {
+      "id": "UT",
+      "name": "Utah",
+      "fips": "49",
+      "electoralVotes": 6,
+      "cost": 20000,
+      "groups": ["high_tech", "town_and_gown"]
+    },
+    {
+      "id": "VT",
+      "name": "Vermont",
+      "fips": "50",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["town_and_gown"]
+    },
+    {
+      "id": "VA",
+      "name": "Virginia",
+      "fips": "51",
+      "electoralVotes": 13,
+      "cost": 22500,
+      "groups": ["african_american", "high_tech","old_south","swing_states"]
+    },
+    {
+      "id": "WA",
+      "name": "Washington",
+      "fips": "53",
+      "electoralVotes": 12,
+      "cost": 25000,
+      "groups": ["high_tech", "export_driven"]
+    },
+    {
+      "id": "WV",
+      "name": "West Virginia",
+      "fips": "54",
+      "electoralVotes": 4,
+      "cost": 17500,
+      "groups": ["oil_and_gas"]
+    },
+    {
+      "id": "WI",
+      "name": "Wisconsin",
+      "fips": "55",
+      "electoralVotes": 10,
+      "cost": 35000,
+      "groups": ["swing_states", "manufacturing", "african_american","export_driven","high_tech"]
+    },
+    {
+      "id": "WY",
+      "name": "Wyoming",
+      "fips": "56",
+      "electoralVotes": 3,
+      "cost": 10000,
+      "groups": ["oil_and_gas"]
+    }
+  ]
+}

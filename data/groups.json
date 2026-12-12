@@ -1,0 +1,14 @@
+{
+  "groups": [
+    { "id": "swing_states", "name": "Swing States", "color": "#e9c46a", "bonus": 100000 },
+    { "id": "african_american", "name": "African American", "color": "#b5651d", "bonus": 100000 },
+    { "id": "manufacturing", "name": "Manufacturing Base", "color": "#7f8c8d", "bonus": 75000 },
+    { "id": "agriculture", "name": "Agriculture", "color": "#6a994e", "bonus": 50000},
+    { "id": "latino", "name": "Latino", "color": "#d62828", "bonus": 75000 },
+    { "id": "high_tech", "name": "High Tech", "color": "#4895ef", "bonus": 100000 },
+    { "id": "town_and_gown", "name": "Town and Gown", "color": "#2a9d8f", "bonus": 75000 },
+    { "id": "export_driven", "name": "Export Driven", "color": "#f4a261", "bonus": 50000 },
+    { "id": "old_south", "name": "Old South", "color": "#c1121f", "bonus": 50000},
+    { "id": "oil_and_gas", "name": "Oil and Gas", "color": "#3d3d3d", "bonus": 75000 }
+  ]
+}
